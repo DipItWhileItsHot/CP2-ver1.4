@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>User Management System</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #f0f2f5;
+    margin: 0;
+    padding: 0 20px;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .container {
+    margin-top: 30px;
+    background: #fff;
+    width: 100%;
+    max-width: 700px;
+    border-radius: 6px;
+    box-shadow: 0 4px 14px rgb(0 0 0 / 0.1);
+    padding: 30px;
+  }
+
+  h1 {
+    margin-bottom: 15px;
+    color: #333;
+    text-align: center;
+  }
+
+  form {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  form input[type="text"],
+  form input[type="email"] {
+    padding: 10px 15px;
+    font-size: 1rem;
+    flex: 1 1 200px;
+    border: 1.5px solid #ccc;
+    border-radius: 4px;
+    transition: border-color 0.3s;
+  }
+
+  form input[type="text"]:focus,
+  form input[type="email"]:focus {
+    border-color: #4a90e2;
+    outline: none;
+  }
+
+  form button {
+    padding: 10px 25px;
+    background: #4a90e2;
+    color: white;
+    border: none;
+    font-weight: 600;
+    font-size: 1rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.25s ease;
+  }
+
+  form button:hover {
+    background: #357ABD;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead th {
+    text-align: left;
+    padding: 10px 12px;
+    background: #4a90e2;
+    color: white;
+    border-radius: 4px 4px 0 0;
+  }
+
+  tbody tr {
+    background: #fff;
+    border-bottom: 1px solid #ddd;
+    transition: background 0.2s ease;
+  }
+  tbody tr:hover {
+    background: #f9f9f9;
+  }
+
+  tbody td {
+    padding: 10px 12px;
+    vertical-align: middle;
+  }
+
+  tbody td.actions {
+    text-align: right;
+  }
+
+  button.edit-btn,
+  button.delete-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 5px 8px;
+    font-size: 0.9rem;
+    border-radius: 3px;
+    transition: background 0.2s ease;
+  }
+
+  button.edit-btn {
+    color: #4a90e2;
+  }
+  button.edit-btn:hover {
+    background: #e3f0fd;
+  }
+
+  button.delete-btn {
+    color: #e04a50;
+  }
+  button.delete-btn:hover {
+    background: #fceaea;
+  }
+
+  .error-message {
+    color: #e04a50;
+    font-size: 0.9rem;
+    margin-top: -10px;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+
+  @media (max-width: 480px) {
+    form {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    form button {
+      width: 100%;
+    }
+
+    tbody td.actions {
+      text-align: center;
+      white-space: nowrap;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>User Management System</h1>
+    <form id="userForm" autocomplete="off" novalidate>
+      <input type="hidden" id="userId" value="" />
+      <input type="text" id="name" name="name" placeholder="Enter full name" required maxlength="50" />
+      <input type="email" id="email" name="email" placeholder="Enter email address" required maxlength="80" />
+      <button type="submit" id="submitBtn">Add User</button>
+    </form>
+    <p class="error-message" id="errorMsg"></p>
+    <table aria-label="User List">
+      <thead>
+        <tr>
+          <th style="width: 35%;">Name</th>
+          <th style="width: 40%;">Email</th>
+          <th style="width: 25%;">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="userTableBody">
+        <!-- Users will be dynamically inserted here -->
+      </tbody>
+    </table>
+  </div>
+
+<script>
+(() => {
+  const userForm = document.getElementById('userForm');
+  const nameInput = document.getElementById('name');
+  const emailInput = document.getElementById('email');
+  const userIdInput = document.getElementById('userId');
+  const submitBtn = document.getElementById('submitBtn');
+  const userTableBody = document.getElementById('userTableBody');
+  const errorMsg = document.getElementById('errorMsg');
+
+  let users = [];
+
+  // Utility: Email format validation
+  function validateEmail(email) {
+    // Simple regex for email validation (RFC 5322 simplified)
+    const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    return re.test(email);
+  }
+
+  // Display users in table
+  function renderUsers() {
+    userTableBody.innerHTML = '';
+    if(users.length === 0) {
+      userTableBody.innerHTML = `
+        <tr><td colspan="3" style="text-align:center; color:#666; padding:20px;">No users added yet.</td></tr>
+      `;
+      return;
+    }
+    users.forEach((user, index) => {
+      const tr = document.createElement('tr');
+      const nameTd = document.createElement('td');
+      nameTd.textContent = user.name;
+
+      const emailTd = document.createElement('td');
+      emailTd.textContent = user.email;
+
+      const actionsTd = document.createElement('td');
+      actionsTd.className = 'actions';
+
+      // Edit button
+      const editBtn = document.createElement('button');
+      editBtn.className = 'edit-btn';
+      editBtn.textContent = 'Edit';
+      editBtn.setAttribute('aria-label', `Edit user ${user.name}`);
+      editBtn.addEventListener('click', () => {
+        startEditUser(index);
+      });
+
+      // Delete button
+      const deleteBtn = document.createElement('button');
+      deleteBtn.className = 'delete-btn';
+      deleteBtn.textContent = 'Delete';
+      deleteBtn.setAttribute('aria-label', `Delete user ${user.name}`);
+      deleteBtn.addEventListener('click', () => {
+        deleteUser(index);
+      });
+
+      actionsTd.appendChild(editBtn);
+      actionsTd.appendChild(deleteBtn);
+
+      tr.appendChild(nameTd);
+      tr.appendChild(emailTd);
+      tr.appendChild(actionsTd);
+
+      userTableBody.appendChild(tr);
+    });
+  }
+
+  // Clear form inputs and error messages
+  function resetForm() {
+    userIdInput.value = '';
+    nameInput.value = '';
+    emailInput.value = '';
+    submitBtn.textContent = 'Add User';
+    errorMsg.textContent = '';
+  }
+
+  // Validate form inputs and display error Msg if invalid
+  function validateForm(name, email) {
+    if (!name.trim()) {
+      errorMsg.textContent = 'Name is required.';
+      return false;
+    }
+    if (name.trim().length > 50) {
+      errorMsg.textContent = 'Name cannot exceed 50 characters.';
+      return false;
+    }
+    if (!email.trim()) {
+      errorMsg.textContent = 'Email is required.';
+      return false;
+    }
+    if (email.trim().length > 80) {
+      errorMsg.textContent = 'Email cannot exceed 80 characters.';
+      return false;
+    }
+    if (!validateEmail(email)) {
+      errorMsg.textContent = 'Please enter a valid email address.';
+      return false;
+    }
+    errorMsg.textContent = '';
+    return true;
+  }
+
+  // Add or update user
+  function addOrUpdateUser(e) {
+    e.preventDefault();
+
+    const id = userIdInput.value;
+    const name = nameInput.value;
+    const email = emailInput.value;
+
+    if(!validateForm(name, email)) {
+      return;
+    }
+
+    if(id) {
+      // Update existing user
+      const userIndex = users.findIndex(u => u.id === id);
+      if(userIndex > -1) {
+        // Check for duplicate email in other users
+        if(users.some((u, idx) => u.email.toLowerCase() === email.toLowerCase() && idx !== userIndex)) {
+          errorMsg.textContent = 'Email already exists for another user.';
+          return;
+        }
+        users[userIndex] = {id, name: name.trim(), email: email.trim()};
+        resetForm();
+        renderUsers();
+      }
+      submitBtn.textContent = "Add User"; 
+    } else {
+      // Check for duplicate email
+      if(users.some(u => u.email.toLowerCase() === email.toLowerCase())) {
+        errorMsg.textContent = 'Email already exists.';
+        return;
+      }
+      // Add new user
+      const newUser = {
+        id: crypto.randomUUID ? crypto.randomUUID() : (Date.now() + Math.random()).toString(16),
+        name: name.trim(),
+        email: email.trim()
+      };
+      users.push(newUser);
+      resetForm();
+      renderUsers();
+    }
+  }
+
+  // Start editing a user
+  function startEditUser(index) {
+    const user = users[index];
+    userIdInput.value = user.id;
+    nameInput.value = user.name;
+    emailInput.value = user.email;
+    submitBtn.textContent = 'Update User';
+    nameInput.focus();
+    errorMsg.textContent = '';
+  }
+
+  // Delete user from list after confirmation
+  function deleteUser(index) {
+    const user = users[index];
+    if(confirm(`Are you sure you want to delete user "${user.name}"? This action cannot be undone.`)) {
+      users.splice(index, 1);
+      renderUsers();
+      if(userIdInput.value === user.id) {
+        resetForm();
+        submitBtn.textContent = "Add User";
+      }
+    }
+  }
+
+  // Initial render
+  renderUsers();
+
+  // Event Listeners
+  userForm.addEventListener('submit', addOrUpdateUser);
+
+})();
+</script>
+</body>
+</html>

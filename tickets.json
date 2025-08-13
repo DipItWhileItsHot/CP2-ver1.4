@@ -1,0 +1,13 @@
+[
+    {
+        "id": 1,
+        "name": "anika",
+        "email": "anika@gmail.com",
+        "subject": "wrong color",
+        "description": "I want blue",
+        "status": "Open",
+        "admin_notes": "",
+        "created_at": "2025-08-13 16:16:21",
+        "updated_at": null
+    }
+]
